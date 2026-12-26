@@ -1,7 +1,7 @@
 {
   "name": "@unabandoned/http-errors",
   "description": "Create HTTP error objects",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "author": "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)",
   "contributors": [
     "Alan Plum <me@pluma.io>",
