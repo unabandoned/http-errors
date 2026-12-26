@@ -12,11 +12,28 @@
  * @private
  */
 
-var deprecate = require('depd')('http-errors')
-var setPrototypeOf = require('setprototypeof')
 var statuses = require('statuses')
-var inherits = require('inherits')
-var toIdentifier = require('toidentifier')
+var util = require('util')
+
+/**
+ * Warn, once per process, about a status code that is not an error.
+ * @private
+ */
+
+var warnNonErrorStatus = util.deprecate(
+  function () {},
+  'http-errors: non-error status code; use only 4xx or 5xx status codes'
+)
+
+/**
+ * Constructor names from before RFC 9110 renamed the status messages.
+ * @private
+ */
+
+var LEGACY_NAMES = {
+  413: 'PayloadTooLarge',
+  422: 'UnprocessableEntity'
+}
 
 /**
  * Module exports.
@@ -70,7 +87,7 @@ function createError () {
   }
 
   if (typeof status === 'number' && (status < 400 || status >= 600)) {
-    deprecate('non-error status code; use only 4xx or 5xx status codes')
+    warnNonErrorStatus()
   }
 
   if (typeof status !== 'number' ||
@@ -114,7 +131,7 @@ function createHttpErrorConstructor () {
     throw new TypeError('cannot construct abstract class')
   }
 
-  inherits(HttpError, Error)
+  util.inherits(HttpError, Error)
 
   return HttpError
 }
@@ -136,7 +153,7 @@ function createClientErrorConstructor (HttpError, name, code) {
     Error.captureStackTrace(err, ClientError)
 
     // adjust the [[Prototype]]
-    setPrototypeOf(err, ClientError.prototype)
+    Object.setPrototypeOf(err, ClientError.prototype)
 
     // redefine the error message
     Object.defineProperty(err, 'message', {
@@ -157,7 +174,7 @@ function createClientErrorConstructor (HttpError, name, code) {
     return err
   }
 
-  inherits(ClientError, HttpError)
+  util.inherits(ClientError, HttpError)
   nameFunc(ClientError, className)
 
   ClientError.prototype.status = code
@@ -205,7 +222,7 @@ function createServerErrorConstructor (HttpError, name, code) {
     Error.captureStackTrace(err, ServerError)
 
     // adjust the [[Prototype]]
-    setPrototypeOf(err, ServerError.prototype)
+    Object.setPrototypeOf(err, ServerError.prototype)
 
     // redefine the error message
     Object.defineProperty(err, 'message', {
@@ -226,7 +243,7 @@ function createServerErrorConstructor (HttpError, name, code) {
     return err
   }
 
-  inherits(ServerError, HttpError)
+  util.inherits(ServerError, HttpError)
   nameFunc(ServerError, className)
 
   ServerError.prototype.status = code
@@ -273,6 +290,10 @@ function populateConstructorExports (exports, codes, HttpError) {
       // export the constructor
       exports[code] = CodeError
       exports[name] = CodeError
+
+      if (LEGACY_NAMES[code]) {
+        exports[LEGACY_NAMES[code]] = CodeError
+      }
     }
   })
 }
@@ -287,4 +308,22 @@ function populateConstructorExports (exports, codes, HttpError) {
 
 function toClassName (name) {
   return name.slice(-5) === 'Error' ? name : name + 'Error'
+}
+
+/**
+ * Turn a status message into an identifier.
+ *
+ * @param {string} str
+ * @returns {string}
+ * @private
+ */
+
+function toIdentifier (str) {
+  return str
+    .split(' ')
+    .map(function (token) {
+      return token.slice(0, 1).toUpperCase() + token.slice(1)
+    })
+    .join('')
+    .replace(/[^ _0-9a-z]/gi, '')
 }

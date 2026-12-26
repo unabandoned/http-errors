@@ -1,0 +1,25 @@
+schema: 1
+
+package: "@unabandoned/http-errors"
+
+upstream:
+  repo: jshttp/http-errors
+  reason: "no npm release since 2.0.1 in November 2025, with statuses a major behind"
+
+summary: >-
+  Creates errors that carry an HTTP status, for Express, Koa and similar servers.
+
+why-forked: >-
+  @unabandoned/send builds its error responses with it, and upstream had gone a
+  year without a release. The fork moves to statuses 3, which needs Node 22.12 or
+  later and renames two errors to match RFC 9110 (the old constructor names still
+  work), and replaces four small dependencies with what Node already has.
+
+used-by:
+  - consumer: "@unabandoned/send"
+    purpose: >-
+      builds the errors it reports, such as 404 and 416
+
+status: active
+
+tags: [http, error, status]
