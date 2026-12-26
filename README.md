@@ -3,6 +3,12 @@
 A maintained fork of [http-errors](https://github.com/jshttp/http-errors).
 It needs Node.js 22.12 or later.
 
+What changed since 2.0.1:
+
+- It uses `statuses` 3, so the errors for 413 and 422 are named `ContentTooLargeError`
+  and `UnprocessableContentError`.
+- `statuses` is its only dependency.
+
 Create HTTP errors for Express, Koa, Connect, etc. with ease.
 
 ## Install
