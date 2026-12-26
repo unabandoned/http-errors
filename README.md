@@ -1,10 +1,7 @@
-# http-errors
+# @unabandoned/http-errors
 
-[![NPM Version][npm-version-image]][npm-url]
-[![NPM Downloads][npm-downloads-image]][node-url]
-[![Node.js Version][node-image]][node-url]
-[![Build Status][ci-image]][ci-url]
-[![Test Coverage][coveralls-image]][coveralls-url]
+A maintained fork of [http-errors](https://github.com/jshttp/http-errors).
+It needs Node.js 22.12 or later.
 
 Create HTTP errors for Express, Koa, Connect, etc. with ease.
 
@@ -15,13 +12,13 @@ This is a [Node.js](https://nodejs.org/en/) module available through the
 [`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally):
 
 ```console
-$ npm install http-errors
+$ npm install @unabandoned/http-errors
 ```
 
 ## Example
 
 ```js
-var createError = require('http-errors')
+var createError = require('@unabandoned/http-errors')
 var express = require('express')
 var app = express()
 
@@ -123,14 +120,14 @@ var err = new createError.NotFound()
 |410        |Gone                         |
 |411        |LengthRequired               |
 |412        |PreconditionFailed           |
-|413        |PayloadTooLarge              |
+|413        |ContentTooLarge              |
 |414        |URITooLong                   |
 |415        |UnsupportedMediaType         |
 |416        |RangeNotSatisfiable          |
 |417        |ExpectationFailed            |
 |418        |ImATeapot                    |
 |421        |MisdirectedRequest           |
-|422        |UnprocessableEntity          |
+|422        |UnprocessableContent         |
 |423        |Locked                       |
 |424        |FailedDependency             |
 |425        |TooEarly                     |
@@ -152,18 +149,9 @@ var err = new createError.NotFound()
 |510        |NotExtended                  |
 |511        |NetworkAuthenticationRequired|
 
+`PayloadTooLarge` (413) and `UnprocessableEntity` (422), the names before RFC 9110,
+still work as aliases.
+
 ## License
 
 [MIT](LICENSE)
-
-[ci-image]: https://badgen.net/github/checks/jshttp/http-errors/master?label=ci
-[ci-url]: https://github.com/jshttp/http-errors/actions?query=workflow%3Aci
-[coveralls-image]: https://badgen.net/coveralls/c/github/jshttp/http-errors/master
-[coveralls-url]: https://coveralls.io/r/jshttp/http-errors?branch=master
-[node-image]: https://badgen.net/npm/node/http-errors
-[node-url]: https://nodejs.org/en/download
-[npm-downloads-image]: https://badgen.net/npm/dm/http-errors
-[npm-url]: https://npmjs.org/package/http-errors
-[npm-version-image]: https://badgen.net/npm/v/http-errors
-[travis-image]: https://badgen.net/travis/jshttp/http-errors/master
-[travis-url]: https://travis-ci.org/jshttp/http-errors

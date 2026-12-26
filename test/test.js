@@ -1,30 +1,15 @@
 
-process.env.NO_DEPRECATION = 'http-errors'
+process.noDeprecation = true
 
+var { before, describe, it } = require('node:test')
 var assert = require('assert')
+var { spawnSync } = require('child_process')
+var path = require('path')
 var util = require('util')
 
 var createError = require('..')
 
-var isError = typeof Error.isError === 'function'
-  ? Error.isError
-  // eslint-disable-next-line node/no-deprecated-api
-  : typeof util.isError === 'function'
-    // eslint-disable-next-line node/no-deprecated-api
-    ? util.isError
-    // Fallback for Node.js v23: util.isError was removed in Node.js v23 (EOL), and Error.isError was introduced in Node.js v24
-    : function (err) {
-      return err instanceof Error
-    }
-
-var itErrorIsError = typeof Error.isError === 'function'
-  ? it
-  : it.skip
-
-// eslint-disable-next-line node/no-deprecated-api
-var itUtilIsError = typeof util.isError === 'function'
-  ? it
-  : it.skip
+var isError = Error.isError || util.types.isNativeError
 
 describe('createError(status)', function () {
   it('should create error object', function () {
@@ -52,113 +37,118 @@ describe('createError(status)', function () {
   })
 
   describe('when status 300', function () {
+    var error
     before(function () {
-      this.error = createError(300)
+      error = createError(300)
     })
 
     it('should have "message" property of "Multiple Choices"', function () {
-      assert.strictEqual(this.error.message, 'Multiple Choices')
+      assert.strictEqual(error.message, 'Multiple Choices')
     })
 
     it('should have "name" property of "Error"', function () {
-      assert.strictEqual(this.error.name, 'Error')
+      assert.strictEqual(error.name, 'Error')
     })
 
     it('should have "status" property of 300', function () {
-      assert.strictEqual(this.error.status, 300)
+      assert.strictEqual(error.status, 300)
     })
 
     it('should have "statusCode" property of 300', function () {
-      assert.strictEqual(this.error.statusCode, 300)
+      assert.strictEqual(error.statusCode, 300)
     })
   })
 
   describe('when status 404', function () {
+    var error
     before(function () {
-      this.error = createError(404)
+      error = createError(404)
     })
 
     it('should have "message" property of "Not Found"', function () {
-      assert.strictEqual(this.error.message, 'Not Found')
+      assert.strictEqual(error.message, 'Not Found')
     })
 
     it('should have "name" property of "NotFoundError"', function () {
-      assert.strictEqual(this.error.name, 'NotFoundError')
+      assert.strictEqual(error.name, 'NotFoundError')
     })
 
     it('should have "status" property of 404', function () {
-      assert.strictEqual(this.error.status, 404)
+      assert.strictEqual(error.status, 404)
     })
 
     it('should have "statusCode" property of 404', function () {
-      assert.strictEqual(this.error.statusCode, 404)
+      assert.strictEqual(error.statusCode, 404)
     })
   })
 
   describe('when status unknown 4xx', function () {
+    var error
     before(function () {
-      this.error = createError(499)
+      error = createError(499)
     })
 
     it('should have "message" property of "Bad Request"', function () {
-      assert.strictEqual(this.error.message, 'Bad Request')
+      assert.strictEqual(error.message, 'Bad Request')
     })
 
     it('should have "name" property of "BadRequestError"', function () {
-      assert.strictEqual(this.error.name, 'BadRequestError')
+      assert.strictEqual(error.name, 'BadRequestError')
     })
 
     it('should have "status" property with code', function () {
-      assert.strictEqual(this.error.status, 499)
+      assert.strictEqual(error.status, 499)
     })
 
     it('should have "statusCode" property with code', function () {
-      assert.strictEqual(this.error.statusCode, 499)
+      assert.strictEqual(error.statusCode, 499)
     })
   })
 
   describe('when status unknown 5xx', function () {
+    var error
     before(function () {
-      this.error = createError(599)
+      error = createError(599)
     })
 
     it('should have "message" property of "Internal Server Error"', function () {
-      assert.strictEqual(this.error.message, 'Internal Server Error')
+      assert.strictEqual(error.message, 'Internal Server Error')
     })
 
     it('should have "name" property of "InternalServerError"', function () {
-      assert.strictEqual(this.error.name, 'InternalServerError')
+      assert.strictEqual(error.name, 'InternalServerError')
     })
 
     it('should have "status" property with code', function () {
-      assert.strictEqual(this.error.status, 599)
+      assert.strictEqual(error.status, 599)
     })
 
     it('should have "statusCode" property with code', function () {
-      assert.strictEqual(this.error.statusCode, 599)
+      assert.strictEqual(error.statusCode, 599)
     })
   })
 })
 
 describe('createError(status, message)', function () {
+  var error
   before(function () {
-    this.error = createError(404, 'missing')
+    error = createError(404, 'missing')
   })
 
   it('should create error object', function () {
-    assert.ok(isError(this.error))
+    assert.ok(isError(error))
   })
 
   it('should have "message" property with message', function () {
-    assert.strictEqual(this.error.message, 'missing')
+    assert.strictEqual(error.message, 'missing')
   })
 
   it('should have "status" property with status', function () {
-    assert.strictEqual(this.error.status, 404)
+    assert.strictEqual(error.status, 404)
   })
 
   it('should have "statusCode" property with status', function () {
-    assert.strictEqual(this.error.statusCode, 404)
+    assert.strictEqual(error.statusCode, 404)
   })
 })
 
@@ -439,17 +429,24 @@ describe('HTTP Errors', function () {
     assert((new createError['500']()) instanceof createError.HttpError)
   })
 
-  itUtilIsError('should support util.isError()', function () {
-    /* eslint-disable node/no-deprecated-api */
-    assert(util.isError(createError(404)))
-    assert(util.isError(new createError['404']()))
-    assert(util.isError(new createError['500']()))
-    /* eslint-enable node/no-deprecated-api */
-  })
-
-  itErrorIsError('should support Error.isError()', function () {
+  it('should support Error.isError()', { skip: !Error.isError }, function () {
     assert(Error.isError(createError(404)))
     assert(Error.isError(new createError['404']()))
     assert(Error.isError(new createError['500']()))
+  })
+
+  it('should keep the names from before RFC 9110 as aliases', function () {
+    assert.strictEqual(createError.PayloadTooLarge, createError.ContentTooLarge)
+    assert.strictEqual(createError.UnprocessableEntity, createError.UnprocessableContent)
+    assert.strictEqual(new createError.PayloadTooLarge().status, 413)
+    assert.strictEqual(new createError.UnprocessableEntity().status, 422)
+  })
+
+  it('should warn once about a status that is not an error', function () {
+    var code = "var e = require('./'); e(200); e(300)"
+    var env = Object.assign({}, process.env, { NODE_OPTIONS: '' })
+    var run = spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), encoding: 'utf8', env: env })
+    assert.strictEqual(run.status, 0, run.stderr)
+    assert.strictEqual(run.stderr.match(/non-error status code/g).length, 1)
   })
 })
